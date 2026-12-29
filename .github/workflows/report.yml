@@ -62,13 +62,17 @@ jobs:
         if: steps.run.outputs.skip != 'true'
         run: |
           run_id="${{ steps.run.outputs.run_id }}"
-          archive=$(find artifact -name 'build_results_*.tar.bz2' | head -1)
+          # gh run download puts each artifact in a directory named after it, so match files only.
+          archive=$(find artifact -type f -name 'build_results_*.tar.bz2' | head -1)
+          [ -n "$archive" ] || { echo "No build results archive in run $run_id" >&2; exit 1; }
           previous=()
           [ -f site/report.json ] && previous=(--previous site/report.json)
           venv/bin/report "$archive" -o "site/runs/$run_id" "${previous[@]}"
           # shortcut: links are added by editing the HTML, until report takes a source URL.
           link="<p>Source: <a href=\"https://github.com/$UPSTREAM/actions/runs/$run_id\">$UPSTREAM run $run_id</a>.</p>"
           sed -i "s|</h1>|</h1>\n$link|" "site/runs/$run_id/index.html"
+          python3 -c "import json, sys; sys.exit(not json.load(open('site/runs/$run_id/report.json'))['packages'])" \
+            || { echo "The report for run $run_id has no packages" >&2; exit 1; }
           cp "site/runs/$run_id/index.html" "site/runs/$run_id/report.json" site/
           sed -i 's|</h1>|</h1>\n<p><a href="runs/">Earlier runs</a></p>|' site/index.html
           {
