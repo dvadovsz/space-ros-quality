@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright 2026 PickNik Inc.
 # SPDX-License-Identifier: Apache-2.0
-"""Build site/index.html, site/report.json, site/runs/index.html, and site/badge.json.
+"""Build site/index.html, site/report.json, and site/runs/index.html.
 
 They are built from site/runs/*/. Old non-release runs are pruned, and runs from another report
 version are removed, so no page made by an older generator stays published. The top page warns
@@ -229,16 +229,6 @@ def write_top_page(nightly, release, problems):
     shutil.copy(SITE / 'runs' / nightly['dir'] / REPORT, SITE / REPORT)
 
 
-def write_badge(nightly, problems):
-    """Write a shields.io endpoint, so other pages can show the status as a badge."""
-    status = nightly['summary']['status'] if nightly else 'no nightly'
-    color = {'green': 'brightgreen', 'amber': 'orange', 'red': 'red'}.get(status, 'lightgrey')
-    if problems:
-        status, color = f'{status}, not current', 'red'
-    (SITE / 'badge.json').write_text(json.dumps(
-        {'schemaVersion': 1, 'label': 'static analysis', 'message': status, 'color': color}))
-
-
 def main():
     runs = prune(load_runs())
     annotate_run_pages(runs)
@@ -250,11 +240,9 @@ def main():
             '<!DOCTYPE html><html lang="en"><meta charset="utf-8">'
             '<title>Space ROS static analysis results</title>'
             '<p>No nightly run is published yet. See <a href="runs/">all runs</a>.</p></html>\n')
-        write_badge(None, [])
         return
     problems = pipeline_problems(nightly, release, datetime.datetime.now(datetime.timezone.utc))
     write_top_page(nightly, release, problems)
-    write_badge(nightly, problems)
 
 
 if __name__ == '__main__':

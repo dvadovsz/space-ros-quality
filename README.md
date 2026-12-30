@@ -12,7 +12,6 @@ The [Check](.github/workflows/check.yml) workflow tests the scripts on made-up r
 - `runs/` lists every published run, with a trend chart. The site keeps every release and the newest 30 other runs.
 - Each package lists its results by tool and rule, with what the rule means, a link to each line, and what is new or gone since the previous run of the same kind.
 - Results are grouped in categories. Only likely defects and the flight coding standard (JPL) are shown on load. Tick the others in the "By category" table. The status counts every category.
-- `badge.json` is a [shields.io endpoint](https://shields.io/badges/endpoint-badge) with the status.
 
 The report counts what the analyzers found. It does not certify anything.
 

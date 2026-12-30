@@ -70,7 +70,7 @@ generate() {
   scripts/generate_run.sh 1
   scripts/generate_run.sh 2
   scripts/build_index.py
-  find site -type f -not -name badge.json -exec sha256sum {} + | sort -k2
+  find site -type f -exec sha256sum {} + | sort -k2
 }
 first=$(generate)
 second=$(generate)
@@ -97,9 +97,7 @@ assert 'data-results="runs/3/packages/"' in page
 assert 'href="runs/3/packages/rcl.json"' in page
 assert 'Latest release snapshot' in page
 assert '<a href="https://' not in page
-# The made-up runs are from 2026-01, so the top page and the badge say they are not current.
-badge = json.load(open('site/badge.json'))
-assert badge == {'schemaVersion': 1, 'label': 'static analysis',
-                 'message': 'amber, not current', 'color': 'red'}, badge
+# The made-up runs are from 2026-01, so the top page says they are not current.
+assert 'This nightly is' in page and 'days old.' in page
 PY
 echo "check passed"
