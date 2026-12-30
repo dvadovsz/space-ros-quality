@@ -43,7 +43,8 @@ jobs:
           fi
           [[ "$run_id" =~ ^[0-9]+$ ]] || { echo "Not a run id: $run_id" >&2; exit 1; }
           echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
-          if [ -d "site/runs/$run_id" ]; then
+          # A run picked by schedule is published once. A run_id given by hand is regenerated.
+          if [ -z "$RUN_ID_INPUT" ] && [ -d "site/runs/$run_id" ]; then
             echo "Run $run_id is already published."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
@@ -65,16 +66,23 @@ jobs:
           # gh run download puts each artifact in a directory named after it, so match files only.
           archive=$(find artifact -type f -name 'build_results_*.tar.bz2' | head -1)
           [ -n "$archive" ] || { echo "No build results archive in run $run_id" >&2; exit 1; }
+          # Compare with the newest published run older than this one.
+          older=$(find site/runs -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null \
+            | awk -v id="$run_id" '$1 < id' | sort -n | tail -1)
           previous=()
-          [ -f site/report.json ] && previous=(--previous site/report.json)
+          [ -n "$older" ] && previous=(--previous "site/runs/$older/report.json")
+          rm -rf "site/runs/$run_id"
           venv/bin/report "$archive" -o "site/runs/$run_id" "${previous[@]}"
           # shortcut: links are added by editing the HTML, until report takes a source URL.
           link="<p>Source: <a href=\"https://github.com/$UPSTREAM/actions/runs/$run_id\">$UPSTREAM run $run_id</a>.</p>"
           sed -i "s|</h1>|</h1>\n$link|" "site/runs/$run_id/index.html"
           python3 -c "import json, sys; sys.exit(not json.load(open('site/runs/$run_id/report.json'))['packages'])" \
             || { echo "The report for run $run_id has no packages" >&2; exit 1; }
-          cp "site/runs/$run_id/index.html" "site/runs/$run_id/report.json" site/
-          sed -i 's|</h1>|</h1>\n<p><a href="runs/">Earlier runs</a></p>|' site/index.html
+          newest=$(find site/runs -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -n | tail -1)
+          if [ "$newest" = "$run_id" ]; then
+            cp "site/runs/$run_id/index.html" "site/runs/$run_id/report.json" site/
+            sed -i 's|</h1>|</h1>\n<p><a href="runs/">Earlier runs</a></p>|' site/index.html
+          fi
           {
             echo '<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Runs</title><h1>Runs</h1><ul>'
             find site/runs -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -rn \
