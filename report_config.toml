@@ -22,10 +22,10 @@ tool_order = ["ament_copyright", "Cobra", "cpplint", "uncrustify", "cppcheck"]
 categories = [
   { id = "defect", label = "Likely defect" },
   { id = "standard", label = "Flight coding standard (JPL)" },
-  { id = "structure", label = "Code structure" },
+  { id = "structure", label = "Code structure", hidden = true },
   { id = "formatting", label = "Formatting", hidden = true },
   { id = "license", label = "License header", hidden = true },
-  { id = "setup", label = "Analyzer setup", setup = true },
+  { id = "setup", label = "Analyzer setup", hidden = true, setup = true },
   { id = "other", label = "Other" },
 ]
 default_category = "other"

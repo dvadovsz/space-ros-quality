@@ -17,6 +17,7 @@ import re
 import shutil
 import urllib.parse
 
+from process_sarif import page
 from process_sarif.report import REPORT_VERSION
 
 SITE = pathlib.Path('site')
@@ -31,25 +32,9 @@ STALE_AFTER = datetime.timedelta(days=3)
 # Lines on the trend chart: summary.totals key, label, color.
 TREND = (('findings', 'Findings', '#e69138'), ('config_errors', 'Config errors', '#bf9000'))
 esc = html.escape
-# Colors follow the system's light or dark setting, as they do in the report.
-STYLE = """
-:root {
-  color-scheme: light dark;
-  --fg: #000; --bg: #fff; --border: #ccc; --link: #1155cc;
-  --green: #d9ead3; --amber: #fce5cd; --red: #f4cccc;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fg: #ddd; --bg: #1e1e1e; --border: #444; --link: #8ab4f8;
-    --green: #274e13; --amber: #783f04; --red: #660000;
-  }
-}
-body { font-family: sans-serif; margin: 2em; color: var(--fg); background: var(--bg); }
-a { color: var(--link); }
-table { border-collapse: collapse; }
-th, td { border: 1px solid var(--border); padding: 0.3em 0.6em; text-align: left; }
-.green { background: var(--green); } .amber { background: var(--amber); }
-.red { background: var(--red); }
+# The report's colors and theme button, so the runs page matches the report pages.
+STYLE = page.STYLE + """
+th, td { text-align: left; }
 svg text:not([fill]) { fill: var(--fg); }
 """
 
@@ -204,8 +189,10 @@ def write_runs_index(runs):
     (SITE / 'runs' / INDEX).write_text(new_tab(f"""<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><title>Space ROS static analysis runs</title>
-<style>{STYLE}</style></head>
+<style>{STYLE}</style>
+<script>{page.THEME_HEAD}</script></head>
 <body>
+<button type="button" id="theme">Dark theme</button>
 <h1>Space ROS static analysis runs</h1>
 <p><a href="../">Latest nightly</a></p>
 <h2>Trend</h2>
@@ -216,6 +203,7 @@ def write_runs_index(runs):
 <th>Since the previous run</th><th>Report</th><th>Source</th></tr>
 {''.join(rows)}
 </table>
+<script>{page.THEME}</script>
 </body>
 </html>
 """))
