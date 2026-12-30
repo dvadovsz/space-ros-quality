@@ -23,7 +23,7 @@ concurrency:
 env:
   UPSTREAM: space-ros/space-ros
   # Pinned to a commit, like the actions below, so a change upstream cannot change what runs here.
-  PROCESS_SARIF_REF: e3fd5117c1f695fcfbead0b6a3604529a5931f2c
+  PROCESS_SARIF_REF: 9e43b05f63ca419963901443f18e3a629812447e
 
 jobs:
   # Reads the untrusted upstream archives. It can read this repository and nothing more.

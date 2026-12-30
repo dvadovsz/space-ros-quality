@@ -15,6 +15,40 @@ fallback_issues = "https://github.com/space-ros/space-ros/issues"
 # most of its results in Space ROS are MISRA add-on setup errors. Other tools follow.
 tool_order = ["ament_copyright", "Cobra", "cpplint", "uncrustify", "cppcheck"]
 
-# Results that are about the analyzer's own setup, not the code. They are counted apart from
-# findings and filed against Space ROS.
-config_rules = [{ tool = "cppcheck", rule = "misra-config" }]
+# Categories, most important first. The SARIF from the Space ROS linters has no usable severity:
+# its level is set per tool, and uncrustify's formatting results are all "error". So the category
+# comes from each tool's own classification, linked below. A hidden category starts unticked on the
+# page. Analyzer setup results are counted apart from findings and filed against Space ROS.
+categories = [
+  { id = "defect", label = "Likely defect" },
+  { id = "standard", label = "Flight coding standard (JPL)" },
+  { id = "structure", label = "Code structure" },
+  { id = "formatting", label = "Formatting", hidden = true },
+  { id = "license", label = "License header", hidden = true },
+  { id = "setup", label = "Analyzer setup", setup = true },
+  { id = "other", label = "Other" },
+]
+default_category = "other"
+
+# The first entry that matches a result's tool and rule sets its category. A rule ending in *
+# matches any rule that starts with what comes before it.
+category_rules = [
+  # cppcheck problems with its own setup. misra-config means the MISRA add-on could not resolve
+  # an identifier; syntaxError and preprocessorErrorDirective mean cppcheck could not parse a file.
+  { tool = "cppcheck", rule = "misra-config", category = "setup" },
+  { tool = "cppcheck", rule = "syntaxError", category = "setup" },
+  { tool = "cppcheck", rule = "preprocessorErrorDirective", category = "setup" },
+  # cppcheck checks that `cppcheck --errorlist` (2.13.0) rates severity "error".
+  { tool = "cppcheck", rule = "danglingLifetime", category = "defect" },
+  { tool = "cppcheck", rule = "leakReturnValNotUsed", category = "defect" },
+  { tool = "cppcheck", rule = "missingReturn", category = "defect" },
+  # Every Cobra result here comes from the JPL ruleset (rules/main/jpl.cobra).
+  { tool = "Cobra", rule = "*", category = "standard" },
+  # cpplint names each rule by category: whitespace/ is formatting and legal/ is the copyright
+  # line. The rest (build/, readability/, runtime/) is code structure.
+  { tool = "cpplint", rule = "whitespace/*", category = "formatting" },
+  { tool = "cpplint", rule = "legal/*", category = "license" },
+  { tool = "cpplint", rule = "*", category = "structure" },
+  { tool = "uncrustify", rule = "*", category = "formatting" },
+  { tool = "ament_copyright", rule = "*", category = "license" },
+]

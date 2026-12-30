@@ -14,17 +14,19 @@ The site keeps every release and the newest 30 runs that are not releases: night
 
 A package with results that the previous run of the same kind did not have is marked "N new" in the table. A nightly is compared with the nightly before it, and a release with the release before it. Opening a package lists the new and gone results first. A result is the same one when its tool, rule, file, and message match, so a line that only moved is not counted. Then it shows each tool's results, grouped by rule. Each rule shows what it means, every result linked to its line at the analyzed commit where the source is known, and links to search for or file an issue with the details filled in. The results are loaded from `runs/<run id>/packages/<package>.json` when the package is opened.
 
+Results are counted by category: likely defect, flight coding standard (JPL), code structure, formatting, license header, analyzer setup, and other. The SARIF from the Space ROS linters has no usable severity, because the ament wrappers set one level per tool, so `report_config.toml` sets each rule's category from the tool's own classification. Formatting and license headers start hidden: the "By category" table on each page has a checkbox per category, and an unticked category is left out of the package table and the opened packages. A cell then shows how many results it hides. The summary and the status still count every result.
+
 `badge.json` is a [shields.io endpoint](https://shields.io/badges/endpoint-badge) with the overall status.
 
 The report counts what the analyzers produced. It does not say that a package is certified or fit for flight.
 
 ## Files
 
-- `report_config.toml` sets the page title, the workspace source path, the fallback issue tracker, the column order, and which rules are analyzer setup errors.
+- `report_config.toml` sets the page title, the workspace source path, the fallback issue tracker, the column order, and the categories, with which start hidden and which rule is in which.
 - `rule_docs.toml` says what each analyzer rule means and where it is documented. A rule with no entry shows the tool's own documentation link when its SARIF names one.
 - `known_issues.toml` lists tracked findings and analysis gaps. A tracked finding turns the status red while it is still present.
 
-A commit to `main` that changes any of these three files regenerates the newest nightly and release reports.
+A commit to `main` that changes any of these three files regenerates the newest nightly and release reports. To regenerate older runs too, run the Report workflow by hand with their run ids.
 
 ## Tracking a finding
 
