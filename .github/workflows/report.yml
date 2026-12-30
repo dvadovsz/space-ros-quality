@@ -58,7 +58,8 @@ jobs:
             [ "$status" -eq 2 ] || { echo "Could not reach $url" >&2; exit 1; }
             mkdir site
           fi
-          rm -rf site/.git
+          # Keep only the runs. Everything else is rebuilt, so a file no longer written goes away.
+          find site -mindepth 1 -maxdepth 1 ! -name runs -exec rm -rf {} +
           touch site/.nojekyll
 
       - name: Pick the upstream runs
