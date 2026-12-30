@@ -34,6 +34,11 @@ def load_runs():
     return sorted(runs, key=lambda run: run['created_at'], reverse=True)
 
 
+def new_since(run):
+    totals = run['summary'].get('totals', {})
+    return f'{totals["new"]} new, {totals["gone"]} gone' if 'new' in totals else ''
+
+
 def kind_of(run):
     if run['release']:
         return 'Release snapshot'
@@ -59,6 +64,55 @@ def new_tab(page):
     """External links open in a new tab, as they do in the report."""
     target = r'<a target="_blank" rel="noopener noreferrer" href="\1'
     return re.sub(r'<a href="(https?://)', target, page)
+
+
+# Lines on the trend chart: summary.totals key, label, color.
+TREND = (('findings', 'Findings', '#e69138'), ('config_errors', 'Config errors', '#bf9000'))
+
+
+def trend_chart(runs):
+    """Return an inline SVG of each trend series over time, or a note if there are too few runs.
+
+    The y axis starts at zero, so a change looks as large as it is.
+    """
+    points = sorted((run for run in runs if 'totals' in run['summary']),
+                    key=lambda run: run['created_at'])
+    if len(points) < 2:
+        return '<p>The trend chart needs at least two published runs.</p>'
+    width, height, left, right, top, bottom = 760, 220, 60, 160, 10, 40
+    times = [datetime.datetime.fromisoformat(run['created_at'].replace('Z', '+00:00'))
+             for run in points]
+    start, span = times[0], (times[-1] - times[0]).total_seconds() or 1
+    peak = max(run['summary']['totals'][key] for run in points for key, _, _ in TREND) or 1
+
+    def x(time):
+        return left + (width - left - right) * (time - start).total_seconds() / span
+
+    def y(value):
+        return top + (height - top - bottom) * (1 - value / peak)
+
+    parts = [f'<line x1="{left}" y1="{y(0):.1f}" x2="{width - right}" y2="{y(0):.1f}" '
+             'stroke="#999"/>',
+             f'<text x="{left - 6}" y="{y(peak) + 4:.1f}" text-anchor="end">{peak}</text>',
+             f'<text x="{left - 6}" y="{y(0) + 4:.1f}" text-anchor="end">0</text>']
+    for time, run in zip(times, points):
+        if run['release']:
+            parts.append(f'<line x1="{x(time):.1f}" y1="{top}" x2="{x(time):.1f}" '
+                         f'y2="{y(0):.1f}" stroke="#999" stroke-dasharray="4 3"/>'
+                         f'<text x="{x(time):.1f}" y="{height - 8}" text-anchor="middle">'
+                         f'{html.escape(run["head_branch"])}</text>')
+    for i, (key, label, color) in enumerate(TREND):
+        line = ' '.join(f'{x(time):.1f},{y(run["summary"]["totals"][key]):.1f}'
+                        for time, run in zip(times, points))
+        last = points[-1]['summary']['totals'][key]
+        parts.append(f'<polyline fill="none" stroke="{color}" stroke-width="2" points="{line}"/>'
+                     f'<text x="{width - right + 8}" y="{y(last) + 4 + 14 * i:.1f}" '
+                     f'fill="{color}">{label}: {last}</text>')
+    dates = f'{times[0]:%Y-%m-%d} to {times[-1]:%Y-%m-%d}'
+    return (f'<svg width="{width}" height="{height}" role="img" font-size="12" '
+            f'font-family="sans-serif" aria-label="Findings and config errors, {dates}">'
+            f'<title>Findings and config errors, {dates}</title>{"".join(parts)}</svg>'
+            f'<p>{dates}. Dashed lines mark release snapshots.</p>')
 
 
 def prune(runs):
@@ -105,6 +159,7 @@ def main():
             f'<tr><td>{date}</td><td>{"release " if run["release"] else ""}{ref}</td>'
             f'<td>{commit}</td><td class="{status}">{status}</td>'
             f'<td>{html.escape(checks.get("Findings", ""))}</td>'
+            f'<td>{html.escape(new_since(run))}</td>'
             f'<td>{report}</td><td>{source}</td></tr>')
     (SITE / 'runs' / 'index.html').write_text(new_tab(f"""<!DOCTYPE html>
 <html lang="en">
@@ -118,9 +173,12 @@ th, td {{ border: 1px solid #ccc; padding: 0.3em 0.6em; text-align: left; }}
 <body>
 <h1>Space ROS static analysis runs</h1>
 <p><a href="../">Latest nightly</a></p>
+<h2>Trend</h2>
+{trend_chart(runs)}
+<h2>Runs</h2>
 <table>
-<tr><th>Date (UTC)</th><th>Ref</th><th>Commit</th><th>Status</th><th>Findings</th><th>Report</th>
-<th>Source</th></tr>
+<tr><th>Date (UTC)</th><th>Ref</th><th>Commit</th><th>Status</th><th>Findings</th>
+<th>Since the previous run</th><th>Report</th><th>Source</th></tr>
 {''.join(rows)}
 </table>
 </body>

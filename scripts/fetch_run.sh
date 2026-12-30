@@ -38,8 +38,10 @@ meta['release'] = meta['event'] == 'push' and meta['head_branch'] != 'main'
 json.dump(meta, open(sys.argv[1], 'w'))
 EOF
 
-kept=$(find "site/runs/$run_id" -maxdepth 1 -type f -name 'build_results_*.tar.bz2' 2>/dev/null \
-  | head -1)
+kept=""
+if [ -d "site/runs/$run_id" ]; then
+  kept=$(find "site/runs/$run_id" -maxdepth 1 -type f -name 'build_results_*.tar.bz2' | head -1)
+fi
 if [ -n "$kept" ]; then
   cp "$kept" "$work/"
 else

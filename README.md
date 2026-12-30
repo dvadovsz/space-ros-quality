@@ -8,9 +8,9 @@ The workflow has two jobs. `generate` reads the upstream archives with a token t
 
 ## What the site shows
 
-The top-level page shows the newest nightly and links the latest release snapshot. It says so when the newest upstream nightly failed, or when the published one is more than three days old, and `badge.json` then reads "not current". `runs/` lists each published run with its UTC date, ref, and commit. The site keeps the newest 30 nightlies and every release. Release runs also keep their build results archive, so their report can be rebuilt after the upstream artifact expires at 90 days.
+The top-level page shows the newest nightly and links the latest release snapshot. It says so when the newest upstream nightly failed, or when the published one is more than three days old, and `badge.json` then reads "not current". `runs/` lists each published run with its UTC date, ref, commit, and new and gone results, under a chart of findings and config errors over time. The site keeps the newest 30 nightlies and every release. Release runs also keep their build results archive, so their report can be rebuilt after the upstream artifact expires at 90 days.
 
-Opening a package in the table shows each tool's results, grouped by rule. Each rule shows what it means, every result linked to its line at the analyzed commit where the source is known, and links to search for or file an issue with the details filled in. The results are loaded from `runs/<run id>/packages/<package>.json` when the package is opened.
+A package with results that the previous run did not have is marked "N new" in the table. Opening it lists the new and gone results first: a result is the same one when its tool, rule, file, and message match, so a line that only moved is not counted. Then it shows each tool's results, grouped by rule. Each rule shows what it means, every result linked to its line at the analyzed commit where the source is known, and links to search for or file an issue with the details filled in. The results are loaded from `runs/<run id>/packages/<package>.json` when the package is opened.
 
 `badge.json` is a [shields.io endpoint](https://shields.io/badges/endpoint-badge) with the overall status.
 
@@ -30,6 +30,10 @@ A commit to `main` that changes any of these three files regenerates the newest 
 2. Use *Search existing issues*. If there is no issue yet, use *file an issue*. It opens a new issue in the package's repository with the details filled in. Config errors, and packages whose repository the archive does not show, go to Space ROS instead.
 3. Copy the rule's *Known issues entry* into `known_issues.toml`, put the issue URL in `url`, and commit to `main`.
 4. The commit regenerates the reports. The finding then shows as tracked and turns the status red until an archive no longer has it.
+
+## Later
+
+[microsoft/sarif-web-component](https://github.com/microsoft/sarif-web-component) is a maintained React component that renders SARIF in a browser. It is worth exploring if the analyzers start to report code flows, the paths through the code that lead to a result, because the plain result lists here do not show them. None of the tools in the Space ROS nightly reports code flows today.
 
 This is a demo. The `report` tool is on the `feature/report-tool` branch of [dvadovsz/process_sarif](https://github.com/dvadovsz/process_sarif) until it is proposed upstream.
 
