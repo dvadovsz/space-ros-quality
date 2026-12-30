@@ -23,12 +23,13 @@ concurrency:
 env:
   UPSTREAM: space-ros/space-ros
   # Pinned to a commit, like the actions below, so a change upstream cannot change what runs here.
-  PROCESS_SARIF_REF: 3f7f63f99eaf3742e14ea9c9a57fa268be931d38
+  PROCESS_SARIF_REF: b6ee3c0fab231054d074c825f4852ab23b0c3a14
 
 jobs:
   # Reads the untrusted upstream archives. It can read this repository and nothing more.
   generate:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -47,8 +48,16 @@ jobs:
 
       - name: Check out the published site
         run: |
-          git clone --branch gh-pages --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" site \
-            || mkdir site
+          url="https://github.com/${GITHUB_REPOSITORY}.git"
+          # Start from an empty site only when gh-pages does not exist yet. Any other clone failure
+          # fails the job, because publishing a partial site would delete the history.
+          if git ls-remote --exit-code --heads "$url" gh-pages > /dev/null; then
+            git clone --branch gh-pages --depth 1 "$url" site
+          else
+            status=$?
+            [ "$status" -eq 2 ] || { echo "Could not reach $url" >&2; exit 1; }
+            mkdir site
+          fi
           rm -rf site/.git
           touch site/.nojekyll
 
@@ -58,18 +67,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_IDS_INPUT: ${{ inputs.run_ids }}
         run: |
-          # The newest nightly whatever its result, so the page can say when it failed.
-          gh run list -R "$UPSTREAM" --workflow docker-build.yaml --branch main --event schedule \
-            --limit 1 --json databaseId,status,conclusion,createdAt,url \
-            --jq '.[0] | {id: .databaseId, status, conclusion, created_at: .createdAt, html_url: .url}' \
-            > site/upstream.json
+          # The newest nightly whatever its result, and the latest release tag, so the page can
+          # say when either has no current report.
+          tag=$(gh api "repos/$UPSTREAM/releases/latest" --jq .tag_name)
+          nightly_json=$(gh run list -R "$UPSTREAM" --workflow docker-build.yaml --branch main \
+            --event schedule --limit 1 --json databaseId,status,conclusion,createdAt,url \
+            --jq '.[0] | {id: .databaseId, status, conclusion, created_at: .createdAt, html_url: .url}')
+          python3 -c "import json, sys; json.dump({'nightly': json.loads(sys.argv[1]), 'release_tag': sys.argv[2]}, open('site/upstream.json', 'w'))" \
+            "$nightly_json" "$tag"
           if [ -n "$RUN_IDS_INPUT" ]; then
             run_ids="$RUN_IDS_INPUT"
+            [ "$(wc -w <<< "$run_ids")" -le 10 ] || { echo "At most 10 run ids" >&2; exit 1; }
           else
             # --event schedule: a fork's pull request from its own main branch also has head branch main.
             nightly=$(gh run list -R "$UPSTREAM" --workflow docker-build.yaml --branch main \
               --event schedule --status success --limit 1 --json databaseId --jq '.[0].databaseId')
-            tag=$(gh api "repos/$UPSTREAM/releases/latest" --jq .tag_name)
             release=$(gh run list -R "$UPSTREAM" --workflow docker-build.yaml --branch "$tag" \
               --event push --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
             run_ids=""
@@ -120,6 +132,7 @@ jobs:
   publish:
     needs: generate
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
@@ -130,14 +143,17 @@ jobs:
           path: site
 
       - name: Publish
-        working-directory: site
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # One commit with no history, so the branch holds only the current site.
+          # One commit with no history, so the branch holds only the current site. The repository
+          # is kept outside the site, and hooks are off, so nothing in the site can run here.
+          rm -rf site/.git
+          export GIT_DIR="$RUNNER_TEMP/pages.git" GIT_WORK_TREE="$PWD/site"
+          git() { command git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
           git init -q -b gh-pages
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -q -m "Publish the report site"
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Publish the report site"
           git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:gh-pages

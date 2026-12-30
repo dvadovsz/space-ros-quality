@@ -1,6 +1,14 @@
-# Settings for the process_sarif report. Anything not set here uses process_sarif's defaults.
+# Settings for the process_sarif report. Every setting is given here, so the dashboard does not
+# depend on process_sarif's defaults.
 
 title = "Space ROS static analysis results"
+
+# Where colcon builds Space ROS, as recorded in the SARIF paths. It must end with /.
+workspace_src = "/spaceros_ws/src/"
+
+# Where to file an issue that is about the analysis setup, or that cannot be traced to a
+# package's own repository.
+fallback_issues = "https://github.com/space-ros/space-ros/issues"
 
 # Column order: the license check first, because a missing license blocks reuse. Then Cobra, whose
 # JPL rules come from flight software practice. Then the style checks. cppcheck is last, because

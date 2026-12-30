@@ -5,8 +5,8 @@
 # Generate the report for one fetched run, from work/<run id>/ into site/runs/<run id>/.
 # Usage: scripts/generate_run.sh <run id>
 #
-# This step reads the untrusted archive, so it runs without network access to GitHub and without
-# a token. It needs process_sarif importable, for example PYTHONPATH=process_sarif.
+# This step reads the untrusted archive. It makes no GitHub calls, and the workflow runs it with
+# no token. It needs process_sarif importable, for example PYTHONPATH=process_sarif.
 set -euo pipefail
 
 run_id="$1"
@@ -16,10 +16,20 @@ work="work/$run_id"
 archive=$(find "$work" -maxdepth 1 -type f -name 'build_results_*.tar.bz2' | head -1)
 [ -n "$archive" ] || { echo "Run $run_id has not been fetched" >&2; exit 1; }
 
-# Compare with the newest published run older than this one.
+# Compare a release with the release before it, and any other run with the run before it that is
+# not a release.
 mkdir -p site/runs
-older=$(find site/runs -mindepth 1 -maxdepth 1 -type d -printf '%f\n' \
-  | awk -v id="$run_id" '$1 < id' | sort -n | tail -1)
+older=$(python3 - "$work/meta.json" <<'PY'
+import json, pathlib, sys
+meta = json.load(open(sys.argv[1]))
+older = []
+for path in pathlib.Path('site/runs').glob('*/meta.json'):
+    other = json.loads(path.read_text())
+    if other.get('release') == meta['release'] and other['created_at'] < meta['created_at']:
+        older.append((other['created_at'], path.parent.name))
+print(max(older)[1] if older else '')
+PY
+)
 previous=()
 [ -n "$older" ] && previous=(--previous "site/runs/$older/report.json")
 

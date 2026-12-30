@@ -26,10 +26,7 @@ jobs:
           git -C process_sarif checkout -q "$ref"
 
       - name: Check the scripts
-        run: |
-          bash -n scripts/*.sh
-          python3 -m py_compile scripts/build_index.py
-          python3 -c "import tomllib; [tomllib.load(open(f, 'rb')) for f in ('report_config.toml', 'known_issues.toml', 'rule_docs.toml')]"
+        run: shellcheck scripts/*.sh
 
       - name: Run the pipeline on a made-up archive
         env:
