@@ -24,7 +24,7 @@ concurrency:
 env:
   UPSTREAM: space-ros/space-ros
   # Pinned, because this workflow holds a token that can write to the site.
-  PROCESS_SARIF: git+https://github.com/dvadovsz/process_sarif@ad851960135e0fb888203aa1910c5a054fb8eea5
+  PROCESS_SARIF: git+https://github.com/dvadovsz/process_sarif@a94a218ea29807b132f799a87242e85bad3a8265
 
 jobs:
   report:
