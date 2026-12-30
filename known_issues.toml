@@ -1,0 +1,28 @@
+# Known issues shown in the report's collapsible section.
+#
+# [[finding]] tracks one analyzer rule in one package that already has an issue. The report marks
+# it red while the archive still has a matching result. All keys are required.
+#
+# [[gap]] is a reason the report under-reports. title is required, url is optional.
+
+[[gap]]
+title = "IKOS is excluded from the nightly tests (colcon test -LE ikos), and its output is not generated"
+url = "https://github.com/space-ros/stacks/issues/104"
+
+[[gap]]
+title = "ament_flake8 and ament_pep257 crash in the Space ROS image, so flake8 and pep257 never check anything"
+url = "https://github.com/space-ros/space-ros/issues/450"
+
+[[gap]]
+title = "Functional test failures do not fail the build-test job"
+url = "https://github.com/space-ros/space-ros/issues/434"
+
+[[gap]]
+title = "The deduplicated SARIF under processed/ in the archive does not load, so this report reads the raw SARIF"
+url = "https://github.com/space-ros/process_sarif/issues/15"
+
+[[gap]]
+title = "Cobra produces SARIF for 10 of 130 packages"
+
+[[gap]]
+title = "The cppcheck MISRA add-on fails to configure, so MISRA rules are not checked where it reports misra-config"

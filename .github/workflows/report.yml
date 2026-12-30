@@ -6,8 +6,8 @@ on:
     - cron: "0 6 * * *"
   workflow_dispatch:
     inputs:
-      run_id:
-        description: "space-ros/space-ros Docker build run to report on (default: latest successful on main)"
+      run_ids:
+        description: "space-ros/space-ros Docker build runs to (re)publish, space separated (default: latest nightly and latest release tag)"
         required: false
 
 permissions:
@@ -26,77 +26,67 @@ jobs:
   report:
     runs-on: ubuntu-24.04
     steps:
+      - name: Check out this repository
+        uses: actions/checkout@v7
+
       - name: Check out the published site
         run: |
           git clone --branch gh-pages --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" site \
             || { git init -b gh-pages site && touch site/.nojekyll; }
 
-      - name: Pick the upstream run
-        id: run
+      - name: Pick the upstream runs
+        id: runs
         env:
-          RUN_ID_INPUT: ${{ inputs.run_id }}
+          RUN_IDS_INPUT: ${{ inputs.run_ids }}
         run: |
-          run_id="$RUN_ID_INPUT"
-          if [ -z "$run_id" ]; then
-            run_id=$(gh run list -R "$UPSTREAM" --workflow docker-build.yaml --branch main \
+          if [ -n "$RUN_IDS_INPUT" ]; then
+            # Runs given by hand are regenerated even when already published.
+            run_ids="$RUN_IDS_INPUT"
+          else
+            nightly=$(gh run list -R "$UPSTREAM" --workflow docker-build.yaml --branch main \
               --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+            # Docker build runs on pushes to main and to tags, so other push runs are release tags.
+            release=$(gh run list -R "$UPSTREAM" --workflow docker-build.yaml --event push \
+              --status success --limit 50 --json databaseId,headBranch \
+              --jq '[.[] | select(.headBranch != "main")][0].databaseId // empty')
+            run_ids=""
+            for id in $nightly $release; do
+              [ -d "site/runs/$id" ] || run_ids="$run_ids $id"
+            done
           fi
-          [[ "$run_id" =~ ^[0-9]+$ ]] || { echo "Not a run id: $run_id" >&2; exit 1; }
-          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
-          # A run picked by schedule is published once. A run_id given by hand is regenerated.
-          if [ -z "$RUN_ID_INPUT" ] && [ -d "site/runs/$run_id" ]; then
-            echo "Run $run_id is already published."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Download the build results archive
-        if: steps.run.outputs.skip != 'true'
-        run: gh run download "${{ steps.run.outputs.run_id }}" -R "$UPSTREAM" --pattern 'build_results_*' -D artifact
+          for id in $run_ids; do
+            [[ "$id" =~ ^[0-9]+$ ]] || { echo "Not a run id: $id" >&2; exit 1; }
+          done
+          echo "Runs to publish: ${run_ids:-none}"
+          echo "run_ids=$run_ids" >> "$GITHUB_OUTPUT"
 
       - name: Install process_sarif
-        if: steps.run.outputs.skip != 'true'
+        if: steps.runs.outputs.run_ids != ''
         run: |
           python3 -m venv venv
           venv/bin/pip install --quiet "$PROCESS_SARIF"
+          echo "$PWD/venv/bin" >> "$GITHUB_PATH"
 
-      - name: Generate the report
-        if: steps.run.outputs.skip != 'true'
+      - name: Generate the reports
+        if: steps.runs.outputs.run_ids != ''
+        env:
+          RUN_IDS: ${{ steps.runs.outputs.run_ids }}
         run: |
-          run_id="${{ steps.run.outputs.run_id }}"
-          # gh run download puts each artifact in a directory named after it, so match files only.
-          archive=$(find artifact -type f -name 'build_results_*.tar.bz2' | head -1)
-          [ -n "$archive" ] || { echo "No build results archive in run $run_id" >&2; exit 1; }
-          # Compare with the newest published run older than this one.
-          older=$(find site/runs -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null \
-            | awk -v id="$run_id" '$1 < id' | sort -n | tail -1)
-          previous=()
-          [ -n "$older" ] && previous=(--previous "site/runs/$older/report.json")
-          rm -rf "site/runs/$run_id"
-          venv/bin/report "$archive" -o "site/runs/$run_id" "${previous[@]}"
-          # shortcut: links are added by editing the HTML, until report takes a source URL.
-          link="<p>Source: <a href=\"https://github.com/$UPSTREAM/actions/runs/$run_id\">$UPSTREAM run $run_id</a>.</p>"
-          sed -i "s|</h1>|</h1>\n$link|" "site/runs/$run_id/index.html"
-          python3 -c "import json, sys; sys.exit(not json.load(open('site/runs/$run_id/report.json'))['packages'])" \
-            || { echo "The report for run $run_id has no packages" >&2; exit 1; }
-          newest=$(find site/runs -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -n | tail -1)
-          if [ "$newest" = "$run_id" ]; then
-            cp "site/runs/$run_id/index.html" "site/runs/$run_id/report.json" site/
-            sed -i 's|</h1>|</h1>\n<p><a href="runs/">Earlier runs</a></p>|' site/index.html
-          fi
-          {
-            echo '<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Runs</title><h1>Runs</h1><ul>'
-            find site/runs -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -rn \
-              | sed 's|.*|<li><a href="&/">&</a></li>|'
-            echo '</ul></html>'
-          } > site/runs/index.html
-          python3 -c "import json; r = json.load(open('site/report.json')); print('Archive', r['timestamp'], 'with', len(r['packages']), 'packages')" >> "$GITHUB_STEP_SUMMARY"
+          # Oldest first, so each run compares with the one before it.
+          for id in $(printf '%s\n' $RUN_IDS | sort -n); do
+            scripts/publish_run.sh "$id"
+          done
+          scripts/build_index.py
+          python3 -c "import json; r = json.load(open('site/report.json')); print('Status:', r['summary']['status'])" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish
-        if: steps.run.outputs.skip != 'true'
+        if: steps.runs.outputs.run_ids != ''
         working-directory: site
+        env:
+          RUN_IDS: ${{ steps.runs.outputs.run_ids }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Report on ${UPSTREAM} run ${{ steps.run.outputs.run_id }}"
+          git commit -m "Report on ${UPSTREAM} runs${RUN_IDS}"
           git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:gh-pages
