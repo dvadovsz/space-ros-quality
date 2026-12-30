@@ -50,6 +50,7 @@ site_url="${SITE_URL:-https://dvadovsz.github.io/space-ros-quality}"
 repo="${GITHUB_REPOSITORY:-dvadovsz/space-ros-quality}"
 env -u GH_TOKEN -u GITHUB_TOKEN report "$archive" -o "$out" \
   --known-issues known_issues.toml --rule-docs rule_docs.toml \
+  --tool-order ament_copyright,Cobra,cpplint,uncrustify,cppcheck \
   --report-url "$site_url/runs/$run_id/" \
   --known-issues-url "https://github.com/$repo/edit/main/known_issues.toml" \
   --rerun-url "https://github.com/$repo/actions/workflows/report.yml" \
