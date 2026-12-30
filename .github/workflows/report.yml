@@ -18,9 +18,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  GH_TOKEN: ${{ github.token }}
   UPSTREAM: space-ros/space-ros
-  PROCESS_SARIF: git+https://github.com/dvadovsz/process_sarif@feature/report-tool
+  # Pinned, because this workflow holds a token that can write to the site.
+  PROCESS_SARIF: git+https://github.com/dvadovsz/process_sarif@13db9a7730ba66e22df22f2c4963f90a26448380
 
 jobs:
   report:
@@ -37,14 +37,16 @@ jobs:
       - name: Pick the upstream runs
         id: runs
         env:
+          GH_TOKEN: ${{ github.token }}
           RUN_IDS_INPUT: ${{ inputs.run_ids }}
         run: |
           if [ -n "$RUN_IDS_INPUT" ]; then
             # Runs given by hand are regenerated even when already published.
             run_ids="$RUN_IDS_INPUT"
           else
+            # --event schedule: a fork's pull request from its own main branch also has head branch main.
             nightly=$(gh run list -R "$UPSTREAM" --workflow docker-build.yaml --branch main \
-              --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+              --event schedule --status success --limit 1 --json databaseId --jq '.[0].databaseId')
             # Docker build runs on pushes to main and to tags, so other push runs are release tags.
             release=$(gh run list -R "$UPSTREAM" --workflow docker-build.yaml --event push \
               --status success --limit 50 --json databaseId,headBranch \
@@ -70,23 +72,29 @@ jobs:
       - name: Generate the reports
         if: steps.runs.outputs.run_ids != ''
         env:
+          GH_TOKEN: ${{ github.token }}
           RUN_IDS: ${{ steps.runs.outputs.run_ids }}
         run: |
           # Oldest first, so each run compares with the one before it.
           for id in $(printf '%s\n' $RUN_IDS | sort -n); do
             scripts/publish_run.sh "$id"
+            python3 -c "import json; r = json.load(open('site/runs/$id/report.json')); print('Run $id:', r['summary']['status'])" >> "$GITHUB_STEP_SUMMARY"
           done
           scripts/build_index.py
-          python3 -c "import json; r = json.load(open('site/report.json')); print('Status:', r['summary']['status'])" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish
         if: steps.runs.outputs.run_ids != ''
         working-directory: site
         env:
+          GH_TOKEN: ${{ github.token }}
           RUN_IDS: ${{ steps.runs.outputs.run_ids }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
           git commit -m "Report on ${UPSTREAM} runs${RUN_IDS}"
           git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:gh-pages

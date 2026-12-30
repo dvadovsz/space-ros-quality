@@ -6,6 +6,7 @@ import json
 import pathlib
 import re
 import shutil
+import urllib.parse
 
 SITE = pathlib.Path('site')
 UPSTREAM = 'https://github.com/space-ros/space-ros'
@@ -17,19 +18,24 @@ def load_runs():
         if (run_dir / 'meta.json').is_file() and (run_dir / 'report.json').is_file():
             meta = json.loads((run_dir / 'meta.json').read_text())
             summary = json.loads((run_dir / 'report.json').read_text()).get('summary', {})
-            # Docker build runs on pushes to main and to tags, so any other push is a release tag.
-            meta['release'] = meta['event'] == 'push' and meta['head_branch'] != 'main'
             runs.append({**meta, 'dir': run_dir.name, 'summary': summary})
     return sorted(runs, key=lambda run: run['created_at'], reverse=True)
+
+
+def kind_of(run):
+    if run['release']:
+        return 'Release snapshot'
+    return 'Nightly' if run['event'] == 'schedule' else 'Push to main'
 
 
 def describe(run, prefix=''):
     """Return an HTML fragment naming a run: UTC date, ref, and links to the commit and the run."""
     esc = html.escape
-    date = run['created_at'].replace('T', ' ').replace('Z', ' UTC')
+    date = esc(run['created_at'].replace('T', ' ').replace('Z', ' UTC'))
     ref = esc(run['head_branch'])
     if run['release']:
-        ref = f'<a href="{UPSTREAM}/releases/tag/{ref}">{ref}</a>'
+        tag = urllib.parse.quote(run['head_branch'], safe='')
+        ref = f'<a href="{UPSTREAM}/releases/tag/{tag}">{ref}</a>'
     sha = esc(run['head_sha'])
     commit = f'<a href="{UPSTREAM}/commit/{sha}">{sha[:7]}</a>'
     report = f'<a href="{prefix}{esc(run["dir"])}/">report</a>'
@@ -44,7 +50,7 @@ def main():
         page = page_path.read_text()
         if '<p class="nav">' not in page:
             date, ref, commit, _, source = describe(run)
-            kind = 'Release snapshot' if run['release'] else 'Nightly'
+            kind = kind_of(run)
             nav = (f'<p class="nav">{kind} of {date} on {ref} at {commit}, {source}. '
                    '<a href="../">All runs</a>.</p>')
             page_path.write_text(page.replace('</h1>', '</h1>\n' + nav, 1))
@@ -79,9 +85,13 @@ th, td {{ border: 1px solid #ccc; padding: 0.3em 0.6em; text-align: left; }}
 </html>
 """)
 
-    nightly = next((run for run in runs if not run['release']), None)
+    nightly = next((run for run in runs if run['event'] == 'schedule'), None)
     release = next((run for run in runs if run['release']), None)
     if nightly is None:
+        (SITE / 'index.html').write_text(
+            '<!DOCTYPE html><html lang="en"><meta charset="utf-8">'
+            '<title>Space ROS static analysis results</title>'
+            '<p>No nightly run is published yet. See <a href="runs/">all runs</a>.</p></html>\n')
         return
     nav = []
     date, ref, commit, _, source = describe(nightly, 'runs/')

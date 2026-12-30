@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Publish the report for one space-ros/space-ros Docker build run into site/runs/<run id>/.
 # Usage: scripts/publish_run.sh <run id>   (needs gh, the report command on PATH, and ./site)
+# Only successful Docker build runs from the upstream repository's schedule or its pushes to main
+# and tags are published. Set FORCE=1 to also accept a run that did not succeed.
 set -euo pipefail
 
 run_id="$1"
@@ -9,8 +11,26 @@ upstream="${UPSTREAM:-space-ros/space-ros}"
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-gh api "repos/$upstream/actions/runs/$run_id" \
-  --jq '{id, created_at, event, head_branch, head_sha, html_url, conclusion}' > "$work/meta.json"
+gh api "repos/$upstream/actions/runs/$run_id" --jq '{id, created_at, event, head_branch, head_sha,
+  html_url, conclusion, path, head_repository: .head_repository.full_name}' > "$work/meta.json"
+UPSTREAM="$upstream" FORCE="${FORCE:-}" python3 - "$work/meta.json" <<'EOF'
+import json, os, sys
+meta = json.load(open(sys.argv[1]))
+problems = []
+if meta['path'] != '.github/workflows/docker-build.yaml':
+    problems.append(f"workflow is {meta['path']}")
+if meta['head_repository'] != os.environ['UPSTREAM']:
+    problems.append(f"code comes from {meta['head_repository']}")
+if meta['event'] not in ('schedule', 'push'):
+    problems.append(f"event is {meta['event']}")
+if meta['conclusion'] != 'success' and not os.environ['FORCE']:
+    problems.append(f"conclusion is {meta['conclusion']}")
+if problems:
+    sys.exit(f"Not publishing run {meta['id']}: " + ', '.join(problems))
+# Docker build runs on pushes to main and to tags, so any other push is a release tag.
+meta['release'] = meta['event'] == 'push' and meta['head_branch'] != 'main'
+json.dump(meta, open(sys.argv[1], 'w'))
+EOF
 gh run download "$run_id" -R "$upstream" --pattern 'build_results_*' -D "$work/artifact"
 # gh run download puts each artifact in a directory named after it, so match files only.
 archive=$(find "$work/artifact" -type f -name 'build_results_*.tar.bz2' | head -1)
@@ -25,11 +45,13 @@ previous=()
 
 out="site/runs/$run_id"
 rm -rf "$out"
-report "$archive" -o "$out" --known-issues known_issues.toml "${previous[@]}"
-python3 -c "import json, sys; sys.exit(not json.load(open('$out/report.json'))['packages'])" \
-  || { echo "The report for run $run_id has no packages" >&2; exit 1; }
+# The archive is untrusted input, so parse it without the GitHub token in the environment.
+env -u GH_TOKEN -u GITHUB_TOKEN report "$archive" -o "$out" --known-issues known_issues.toml \
+  "${previous[@]}"
+python3 -c "import json, sys; r = json.load(open('$out/report.json')); sys.exit(not r['tools'] or not r['packages'])" \
+  || { echo "The report for run $run_id has no analyzer output" >&2; exit 1; }
 cp "$work/meta.json" "$out/meta.json"
 # Artifacts expire after 90 days. Keep the archive for release tags so their report can be rebuilt.
-if python3 -c "import json, sys; m = json.load(open('$out/meta.json')); sys.exit(m['event'] != 'push' or m['head_branch'] == 'main')"; then
+if python3 -c "import json, sys; sys.exit(not json.load(open('$out/meta.json'))['release'])"; then
   cp "$archive" "$out/"
 fi
