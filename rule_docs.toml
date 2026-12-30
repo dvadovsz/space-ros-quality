@@ -8,6 +8,7 @@
 # - cppcheck: `cppcheck --errorlist` from cppcheck 2.13.0, the version in the Space ROS image. The
 #   link is the CWE entry it gives for the check.
 # - uncrustify, ament_copyright: the ament_lint documentation.
+# - cpplint: see the comment above its entries.
 
 [[rule]]
 tool = "Cobra"
@@ -150,3 +151,131 @@ tool = "ament_copyright"
 rule = "file-not-found"
 text = "ament_copyright could not find a file it was asked to check."
 url = "https://github.com/ament/ament_lint/blob/rolling/ament_copyright/doc/index.rst"
+
+# cpplint: each category's meaning, from its message in cpplint and the Google C++ Style Guide section
+# it enforces. ROS 2 follows that guide with the changes on its code style page.
+
+[[rule]]
+tool = "cpplint"
+rule = "build/header_guard"
+text = "A header has no #ifndef include guard, or the guard is not named after the header's path."
+url = "https://google.github.io/styleguide/cppguide.html#The__define_Guard"
+
+[[rule]]
+tool = "cpplint"
+rule = "build/include"
+text = "A header is included without its directory, or is included more than once."
+url = "https://google.github.io/styleguide/cppguide.html#Names_and_Order_of_Includes"
+
+[[rule]]
+tool = "cpplint"
+rule = "build/include_order"
+text = "Includes are not in the order the style guide gives: the related header, C system headers, C++ standard headers, then other libraries."
+url = "https://google.github.io/styleguide/cppguide.html#Names_and_Order_of_Includes"
+
+[[rule]]
+tool = "cpplint"
+rule = "build/include_what_you_use"
+text = "The file uses a standard library name without including the header that declares it, and relies on another header to include it indirectly."
+url = "https://google.github.io/styleguide/cppguide.html#Include_What_You_Use"
+
+[[rule]]
+tool = "cpplint"
+rule = "build/namespaces"
+text = "A using-directive such as `using namespace std;` pulls a whole namespace into scope. Use using-declarations for the names you need."
+url = "https://google.github.io/styleguide/cppguide.html#Namespaces"
+
+[[rule]]
+tool = "cpplint"
+rule = "legal/copyright"
+text = "The file has no copyright line. ament_copyright checks the same thing with the ROS 2 license headers."
+
+[[rule]]
+tool = "cpplint"
+rule = "readability/braces"
+text = "Braces are missing or misplaced, for example an if or else body with more than one statement and no braces. ROS 2 requires braces on every body."
+url = "https://docs.ros.org/en/jazzy/The-ROS2-Project/Contributing/Code-Style-Language-Versions.html#always-use-braces"
+
+[[rule]]
+tool = "cpplint"
+rule = "readability/casting"
+text = "A C-style cast is used. Use static_cast, const_cast, or reinterpret_cast, which say what the cast does."
+url = "https://google.github.io/styleguide/cppguide.html#Casting"
+
+[[rule]]
+tool = "cpplint"
+rule = "readability/namespace"
+text = "A namespace does not end with a `// namespace name` comment."
+url = "https://google.github.io/styleguide/cppguide.html#Namespaces"
+
+[[rule]]
+tool = "cpplint"
+rule = "readability/todo"
+text = "A TODO comment does not name an owner, as in `// TODO(username): ...`."
+url = "https://google.github.io/styleguide/cppguide.html#TODO_Comments"
+
+[[rule]]
+tool = "cpplint"
+rule = "runtime/explicit"
+text = "A constructor that can be called with one argument is not marked explicit, so it allows implicit conversions."
+url = "https://google.github.io/styleguide/cppguide.html#Implicit_Conversions"
+
+[[rule]]
+tool = "cpplint"
+rule = "runtime/indentation_namespace"
+text = "Code inside a namespace is indented. The style guide does not indent namespace contents."
+url = "https://google.github.io/styleguide/cppguide.html#Namespace_Formatting"
+
+[[rule]]
+tool = "cpplint"
+rule = "whitespace/blank_line"
+text = "A blank line is redundant, for example at the start or end of a code block."
+url = "https://google.github.io/styleguide/cppguide.html#Vertical_Whitespace"
+
+[[rule]]
+tool = "cpplint"
+rule = "whitespace/comma"
+text = "A comma is not followed by a space."
+url = "https://google.github.io/styleguide/cppguide.html#Horizontal_Whitespace"
+
+[[rule]]
+tool = "cpplint"
+rule = "whitespace/comments"
+text = "A comment is not spaced as the style guide asks, for example no space after //."
+url = "https://google.github.io/styleguide/cppguide.html#Implementation_Comments"
+
+[[rule]]
+tool = "cpplint"
+rule = "whitespace/end_of_line"
+text = "A line ends in whitespace."
+url = "https://google.github.io/styleguide/cppguide.html#Horizontal_Whitespace"
+
+[[rule]]
+tool = "cpplint"
+rule = "whitespace/forcolon"
+text = "The colon in a range-based for loop has no space around it."
+url = "https://google.github.io/styleguide/cppguide.html#Horizontal_Whitespace"
+
+[[rule]]
+tool = "cpplint"
+rule = "whitespace/line_length"
+text = "A line is longer than 100 characters, the ROS 2 limit."
+url = "https://docs.ros.org/en/jazzy/The-ROS2-Project/Contributing/Code-Style-Language-Versions.html#line-length"
+
+[[rule]]
+tool = "cpplint"
+rule = "whitespace/newline"
+text = "A line break is misplaced, for example an else that is not on the same line as the closing brace before it."
+url = "https://google.github.io/styleguide/cppguide.html#Conditionals"
+
+[[rule]]
+tool = "cpplint"
+rule = "whitespace/operators"
+text = "An operator has no space around it."
+url = "https://google.github.io/styleguide/cppguide.html#Horizontal_Whitespace"
+
+[[rule]]
+tool = "cpplint"
+rule = "whitespace/tab"
+text = "A tab is used for indentation. Use spaces."
+url = "https://google.github.io/styleguide/cppguide.html#Spaces_vs._Tabs"

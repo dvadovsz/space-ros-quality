@@ -43,6 +43,12 @@ def describe(run, prefix=''):
     return date, ref, commit, report, source
 
 
+def new_tab(page):
+    """External links open in a new tab, as they do in the report."""
+    target = r'<a target="_blank" rel="noopener noreferrer" href="\1'
+    return re.sub(r'<a href="(https?://)', target, page)
+
+
 def main():
     runs = load_runs()
     for run in runs:
@@ -53,7 +59,7 @@ def main():
             kind = kind_of(run)
             nav = (f'<p class="nav">{kind} of {date} on {ref} at {commit}, {source}. '
                    '<a href="../">All runs</a>.</p>')
-            page_path.write_text(page.replace('</h1>', '</h1>\n' + nav, 1))
+            page_path.write_text(new_tab(page.replace('</h1>', '</h1>\n' + nav, 1)))
     rows = []
     for run in runs:
         date, ref, commit, report, source = describe(run)
@@ -64,7 +70,7 @@ def main():
             f'<td>{commit}</td><td class="{status}">{status}</td>'
             f'<td>{html.escape(checks.get("Findings", ""))}</td>'
             f'<td>{report}</td><td>{source}</td></tr>')
-    (SITE / 'runs' / 'index.html').write_text(f"""<!DOCTYPE html>
+    (SITE / 'runs' / 'index.html').write_text(new_tab(f"""<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><title>Space ROS static analysis runs</title>
 <style>
@@ -83,7 +89,7 @@ th, td {{ border: 1px solid #ccc; padding: 0.3em 0.6em; text-align: left; }}
 </table>
 </body>
 </html>
-""")
+"""))
 
     nightly = next((run for run in runs if run['event'] == 'schedule'), None)
     release = next((run for run in runs if run['release']), None)
@@ -102,7 +108,7 @@ th, td {{ border: 1px solid #ccc; padding: 0.3em 0.6em; text-align: left; }}
     nav.append('<a href="runs/">All runs</a>.</p>')
     page = (SITE / 'runs' / nightly['dir'] / 'index.html').read_text()
     page = re.sub(r'<p class="nav">.*?</p>\n?', '', page, count=1, flags=re.S)
-    (SITE / 'index.html').write_text(page.replace('</h1>', '</h1>\n' + ' '.join(nav), 1))
+    (SITE / 'index.html').write_text(new_tab(page.replace('</h1>', '</h1>\n' + ' '.join(nav), 1)))
     shutil.copy(SITE / 'runs' / nightly['dir'] / 'report.json', SITE / 'report.json')
 
     # A shields.io endpoint, so other pages can show the status as a badge.
