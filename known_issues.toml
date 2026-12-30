@@ -6,7 +6,7 @@
 # [[gap]] is a reason the report under-reports. title is required, url is optional.
 
 [[gap]]
-title = "IKOS is excluded from the nightly tests (colcon test -LE ikos), and its output is not generated"
+title = "IKOS is excluded from the nightly tests (colcon test -LE '(ikos|xfail)'), and its output is not generated"
 url = "https://github.com/space-ros/stacks/issues/104"
 
 [[gap]]
@@ -22,7 +22,7 @@ title = "The deduplicated SARIF under processed/ in the archive does not load, s
 url = "https://github.com/space-ros/process_sarif/issues/15"
 
 [[gap]]
-title = "Cobra produces SARIF for 10 of 130 packages"
+title = "Cobra produces SARIF for only a few packages, though Space ROS adds it to every package (see By tool)"
 
 [[gap]]
 title = "The cppcheck MISRA add-on fails to configure, so MISRA rules are not checked where it reports misra-config"

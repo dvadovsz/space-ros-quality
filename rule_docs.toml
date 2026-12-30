@@ -1,12 +1,14 @@
-# What each analyzer rule means, shown in the findings detail. A rule with no entry here is shown as
-# "No documentation found for this rule", with a link to the tool's own documentation.
+# What each analyzer rule means, shown in the findings detail. Each entry needs tool, rule, and
+# text, and may have an https url. A rule with no entry shows the tool's own documentation link
+# when its SARIF names one.
 #
 # Sources:
 # - Cobra: the JPL ruleset that ament_cobra runs, rules/main/jpl.def, jpl.cobra, binop.def, and
-#   jpl/rule31.cobra in nimble-code/Cobra at 411e7abf1af27954a03d4f83a63b45efb5ed9250. The text is
-#   each rule's caption there.
-# - cppcheck: `cppcheck --errorlist` from cppcheck 2.13.0, the version in the Space ROS image. The
-#   link is the CWE entry it gives for the check.
+#   jpl/rule31.cobra in nimble-code/Cobra at 411e7abf1af27954a03d4f83a63b45efb5ed9250
+#   (BSD-3-Clause, Copyright 2016 California Institute of Technology). Each text paraphrases the
+#   rule's caption there.
+# - cppcheck: `cppcheck --errorlist` from cppcheck 2.13.0, the version the Space ROS archives
+#   report in their SARIF. The link is the CWE entry it gives for the check.
 # - uncrustify, ament_copyright: the ament_lint documentation.
 # - cpplint: see the comment above its entries.
 

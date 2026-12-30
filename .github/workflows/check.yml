@@ -1,0 +1,37 @@
+name: Check
+
+# Runs the report pipeline on a made-up archive, so a change to the scripts or the settings is
+# tested before the nightly job uses it. It has no token that can write and publishes nothing.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check out process_sarif at the commit the report uses
+        run: |
+          ref=$(sed -n 's/^  PROCESS_SARIF_REF: //p' .github/workflows/report.yml)
+          git clone -q https://github.com/dvadovsz/process_sarif.git process_sarif
+          git -C process_sarif checkout -q "$ref"
+
+      - name: Check the scripts
+        run: |
+          bash -n scripts/*.sh
+          python3 -m py_compile scripts/build_index.py
+          python3 -c "import tomllib; [tomllib.load(open(f, 'rb')) for f in ('report_config.toml', 'known_issues.toml', 'rule_docs.toml')]"
+
+      - name: Run the pipeline on a made-up archive
+        env:
+          PYTHONPATH: process_sarif
+        run: scripts/check.sh

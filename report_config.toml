@@ -1,0 +1,12 @@
+# Settings for the process_sarif report. Anything not set here uses process_sarif's defaults.
+
+title = "Space ROS static analysis results"
+
+# Column order: the license check first, because a missing license blocks reuse. Then Cobra, whose
+# JPL rules come from flight software practice. Then the style checks. cppcheck is last, because
+# most of its results in Space ROS are MISRA add-on setup errors. Other tools follow.
+tool_order = ["ament_copyright", "Cobra", "cpplint", "uncrustify", "cppcheck"]
+
+# Results that are about the analyzer's own setup, not the code. They are counted apart from
+# findings and filed against Space ROS.
+config_rules = [{ tool = "cppcheck", rule = "misra-config" }]
