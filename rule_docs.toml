@@ -1,0 +1,152 @@
+# What each analyzer rule means, shown in the findings detail. A rule with no entry here is shown as
+# "No documentation found for this rule", with a link to the tool's own documentation.
+#
+# Sources:
+# - Cobra: the JPL ruleset that ament_cobra runs, rules/main/jpl.def, jpl.cobra, binop.def, and
+#   jpl/rule31.cobra in nimble-code/Cobra at 411e7abf1af27954a03d4f83a63b45efb5ed9250. The text is
+#   each rule's caption there.
+# - cppcheck: `cppcheck --errorlist` from cppcheck 2.13.0, the version in the Space ROS image. The
+#   link is the CWE entry it gives for the check.
+# - uncrustify, ament_copyright: the ament_lint documentation.
+
+[[rule]]
+tool = "Cobra"
+rule = "R1"
+text = "JPL rule 1: Do not stray outside the language definition (no pragmas)."
+url = "https://github.com/nimble-code/Cobra/blob/411e7abf1af27954a03d4f83a63b45efb5ed9250/rules/main/jpl.def#L18"
+
+[[rule]]
+tool = "Cobra"
+rule = "R4"
+text = "JPL rule 4: Do not use direct or indirect recursion."
+url = "https://github.com/nimble-code/Cobra/blob/411e7abf1af27954a03d4f83a63b45efb5ed9250/rules/main/jpl.def#L141"
+
+[[rule]]
+tool = "Cobra"
+rule = "R5"
+text = "JPL rule 5: Do not use dynamic memory allocation after task initialization."
+url = "https://github.com/nimble-code/Cobra/blob/411e7abf1af27954a03d4f83a63b45efb5ed9250/rules/main/jpl.def#L159"
+
+[[rule]]
+tool = "Cobra"
+rule = "scope_check"
+text = "JPL rule 13: Declare data at the smallest possible level of scope."
+url = "https://github.com/nimble-code/Cobra/blob/411e7abf1af27954a03d4f83a63b45efb5ed9250/rules/main/jpl.cobra#L35"
+
+[[rule]]
+tool = "Cobra"
+rule = "R14a"
+text = "JPL rule 14a: All non-void functions must return a value."
+url = "https://github.com/nimble-code/Cobra/blob/411e7abf1af27954a03d4f83a63b45efb5ed9250/rules/main/jpl.def#L233"
+
+[[rule]]
+tool = "Cobra"
+rule = "R14b"
+text = "JPL rule 14b: Return statement without expression."
+url = "https://github.com/nimble-code/Cobra/blob/411e7abf1af27954a03d4f83a63b45efb5ed9250/rules/main/jpl.def#L244"
+
+[[rule]]
+tool = "Cobra"
+rule = "R14defg"
+text = "JPL rule 14d to 14g: The caller does not check the return value."
+url = "https://github.com/nimble-code/Cobra/blob/411e7abf1af27954a03d4f83a63b45efb5ed9250/rules/main/jpl.def#L324"
+
+[[rule]]
+tool = "Cobra"
+rule = "R14h"
+text = "JPL rule 14h: Use only one return, at the end of the function (MISRA 1997 rule 82)."
+url = "https://github.com/nimble-code/Cobra/blob/411e7abf1af27954a03d4f83a63b45efb5ed9250/rules/main/jpl.def#L345"
+
+[[rule]]
+tool = "Cobra"
+rule = "R15"
+text = "JPL rule 15: Check the validity of values passed to functions."
+url = "https://github.com/nimble-code/Cobra/blob/411e7abf1af27954a03d4f83a63b45efb5ed9250/rules/main/jpl.def#L359"
+
+[[rule]]
+tool = "Cobra"
+rule = "R17"
+text = "JPL rule 17: Use u32, i16, and similar instead of predefined C data types such as int and short."
+url = "https://github.com/nimble-code/Cobra/blob/411e7abf1af27954a03d4f83a63b45efb5ed9250/rules/main/jpl.def#L383"
+
+[[rule]]
+tool = "Cobra"
+rule = "R18"
+text = "JPL rule 18: Missing round braces in an expression."
+url = "https://github.com/nimble-code/Cobra/blob/411e7abf1af27954a03d4f83a63b45efb5ed9250/rules/main/binop.def#L167"
+
+[[rule]]
+tool = "Cobra"
+rule = "R24"
+text = "JPL rule 24: Do not place more than one statement or declaration per line."
+url = "https://github.com/nimble-code/Cobra/blob/411e7abf1af27954a03d4f83a63b45efb5ed9250/rules/main/jpl.def#L499"
+
+[[rule]]
+tool = "Cobra"
+rule = "R28"
+text = "JPL rule 28: Do not hide dereference operations in typedefs."
+url = "https://github.com/nimble-code/Cobra/blob/411e7abf1af27954a03d4f83a63b45efb5ed9250/rules/main/jpl.def#L569"
+
+[[rule]]
+tool = "Cobra"
+rule = "R31"
+text = "JPL rule 31: Include directives should not be preceded by code."
+url = "https://github.com/nimble-code/Cobra/blob/411e7abf1af27954a03d4f83a63b45efb5ed9250/rules/jpl/rule31.cobra#L17"
+
+[[rule]]
+tool = "cppcheck"
+rule = "misra-config"
+text = "The cppcheck MISRA add-on could not resolve an identifier, usually a macro or a header it was not given. This is a problem with the analysis setup, not with the code, and MISRA rules are not checked where it occurs."
+url = "https://github.com/cppcheck-opensource/cppcheck/blob/2.13.0/addons/misra.py"
+
+[[rule]]
+tool = "cppcheck"
+rule = "danglingLifetime"
+text = "A non-local variable will use an object that points to a local variable, which is gone once the function returns (cppcheck severity: error)."
+url = "https://cwe.mitre.org/data/definitions/562.html"
+
+[[rule]]
+tool = "cppcheck"
+rule = "leakReturnValNotUsed"
+text = "The return value of an allocation function is not stored, so the allocation leaks (cppcheck severity: error)."
+url = "https://cwe.mitre.org/data/definitions/771.html"
+
+[[rule]]
+tool = "cppcheck"
+rule = "missingReturn"
+text = "An exit path from a function with a non-void return type has no return statement (cppcheck severity: error). This can be a false positive when the path ends in a call cppcheck does not know never returns."
+url = "https://cwe.mitre.org/data/definitions/758.html"
+
+[[rule]]
+tool = "cppcheck"
+rule = "syntaxError"
+text = "cppcheck could not parse the file, usually because of a macro it was not given. The file is not analyzed."
+
+[[rule]]
+tool = "cppcheck"
+rule = "preprocessorErrorDirective"
+text = "cppcheck reached an #error directive, usually because of a configuration it was not given. The file is not analyzed under that configuration."
+
+[[rule]]
+tool = "uncrustify"
+rule = "non-compliant-code-formatting"
+text = "The file does not match the ROS 2 uncrustify configuration. Running ament_uncrustify --reformat on the file fixes it."
+url = "https://github.com/ament/ament_lint/blob/rolling/ament_uncrustify/doc/index.rst"
+
+[[rule]]
+tool = "ament_copyright"
+rule = "missing-copyright-notice"
+text = "The file has no copyright notice."
+url = "https://github.com/ament/ament_lint/blob/rolling/ament_copyright/doc/index.rst"
+
+[[rule]]
+tool = "ament_copyright"
+rule = "unknown-license"
+text = "The file has a license header that ament_copyright does not recognize."
+url = "https://github.com/ament/ament_lint/blob/rolling/ament_copyright/doc/index.rst"
+
+[[rule]]
+tool = "ament_copyright"
+rule = "file-not-found"
+text = "ament_copyright could not find a file it was asked to check."
+url = "https://github.com/ament/ament_lint/blob/rolling/ament_copyright/doc/index.rst"

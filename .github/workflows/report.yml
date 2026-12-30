@@ -4,10 +4,14 @@ on:
   schedule:
     # The upstream nightly starts at 11:00 UTC and its build-test job takes a few hours.
     - cron: "0 6 * * *"
+  # Editing what the report links to regenerates the newest runs.
+  push:
+    branches: [main]
+    paths: [known_issues.toml, rule_docs.toml]
   workflow_dispatch:
     inputs:
       run_ids:
-        description: "space-ros/space-ros Docker build runs to (re)publish, space separated (default: latest nightly and latest release tag)"
+        description: "space-ros/space-ros Docker build runs to regenerate, space separated (default: latest nightly and latest release tag)"
         required: false
 
 permissions:
@@ -20,7 +24,7 @@ concurrency:
 env:
   UPSTREAM: space-ros/space-ros
   # Pinned, because this workflow holds a token that can write to the site.
-  PROCESS_SARIF: git+https://github.com/dvadovsz/process_sarif@13db9a7730ba66e22df22f2c4963f90a26448380
+  PROCESS_SARIF: git+https://github.com/dvadovsz/process_sarif@ad851960135e0fb888203aa1910c5a054fb8eea5
 
 jobs:
   report:
@@ -53,7 +57,10 @@ jobs:
               --jq '[.[] | select(.headBranch != "main")][0].databaseId // empty')
             run_ids=""
             for id in $nightly $release; do
-              [ -d "site/runs/$id" ] || run_ids="$run_ids $id"
+              # The schedule publishes new runs only. A push or a manual run regenerates them.
+              if [ "$GITHUB_EVENT_NAME" != schedule ] || [ ! -d "site/runs/$id" ]; then
+                run_ids="$run_ids $id"
+              fi
             done
           fi
           for id in $run_ids; do

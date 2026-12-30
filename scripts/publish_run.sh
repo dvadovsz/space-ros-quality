@@ -46,7 +46,13 @@ previous=()
 out="site/runs/$run_id"
 rm -rf "$out"
 # The archive is untrusted input, so parse it without the GitHub token in the environment.
-env -u GH_TOKEN -u GITHUB_TOKEN report "$archive" -o "$out" --known-issues known_issues.toml \
+site_url="${SITE_URL:-https://dvadovsz.github.io/space-ros-quality}"
+repo="${GITHUB_REPOSITORY:-dvadovsz/space-ros-quality}"
+env -u GH_TOKEN -u GITHUB_TOKEN report "$archive" -o "$out" \
+  --known-issues known_issues.toml --rule-docs rule_docs.toml \
+  --report-url "$site_url/runs/$run_id/" \
+  --known-issues-url "https://github.com/$repo/edit/main/known_issues.toml" \
+  --rerun-url "https://github.com/$repo/actions/workflows/report.yml" \
   "${previous[@]}"
 python3 -c "import json, sys; r = json.load(open('$out/report.json')); sys.exit(not r['tools'] or not r['packages'])" \
   || { echo "The report for run $run_id has no analyzer output" >&2; exit 1; }
