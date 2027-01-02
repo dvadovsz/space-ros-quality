@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Space ROS static analysis runs</title>
+<style>
+:root {
+  color-scheme: light;
+  --fg: #000; --bg: #fff; --border: #ccc; --muted: #666; --link: #1155cc; --detail: #fafafa;
+  --clean: #d9ead3; --findings: #fce5cd; --config: #fff2cc; --none: #eeeeee; --red: #f4cccc;
+  --new: #cfe2f3;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --fg: #ddd; --bg: #1e1e1e; --border: #444; --muted: #aaa; --link: #8ab4f8; --detail: #262626;
+  --clean: #274e13; --findings: #783f04; --config: #6b5100; --none: #333; --red: #660000;
+  --new: #073763;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+  color-scheme: dark;
+  --fg: #ddd; --bg: #1e1e1e; --border: #444; --muted: #aaa; --link: #8ab4f8; --detail: #262626;
+  --clean: #274e13; --findings: #783f04; --config: #6b5100; --none: #333; --red: #660000;
+  --new: #073763;
+}
+}
+#theme { float: right; }
+body { font-family: sans-serif; margin: 2em; color: var(--fg); background: var(--bg); }
+a { color: var(--link); }
+table { border-collapse: collapse; margin-bottom: 2em; }
+th, td { border: 1px solid var(--border); padding: 0.3em 0.6em; text-align: right; }
+th { text-align: left; }
+td.clean, span.clean, .green { background: var(--clean); }
+td.tracked, span.tracked, .red { background: var(--red); }
+.amber { background: var(--findings); }
+p.banner { font-size: 1.3em; padding: 0.4em 0.8em; display: inline-block; }
+td.findings, span.findings { background: var(--findings); }
+td.config, span.config { background: var(--config); }
+td.none, span.none { background: var(--none); color: var(--muted); }
+span { padding: 0 0.3em; }
+div.rule { margin-left: 1.5em; }
+details.tool > summary, details.changes > summary { font-weight: bold; cursor: pointer; }
+span.new, small.new { background: var(--new); }
+tr.detail > td { text-align: left; background: var(--detail); }
+button.toggle { background: none; border: none; padding: 0; font: inherit; font-weight: bold;
+  cursor: pointer; color: var(--link); text-align: left; }
+button.toggle::before { content: "\25B8\00a0"; }
+button.toggle[aria-expanded="true"]::before { content: "\25BE\00a0"; }
+details { margin: 0.3em 0; }
+small.hidden-note { color: var(--muted); }
+
+th, td { text-align: left; }
+svg text:not([fill]) { fill: var(--fg); }
+</style>
+<script>
+try {
+  const theme = localStorage.getItem('theme');
+  if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+} catch (error) {}
+</script></head>
+<body>
+<button type="button" id="theme">Dark theme</button>
+<h1>Space ROS static analysis runs</h1>
+<p><a href="../">Latest nightly</a></p>
+<h2>Trend</h2>
+<svg width="760" height="220" role="img" font-size="12" font-family="sans-serif" aria-label="Findings and config errors, 2026-10-31 to 2027-01-01"><title>Findings and config errors, 2026-10-31 to 2027-01-01</title><line x1="60" y1="180.0" x2="600" y2="180.0" stroke="#999"/><text x="54" y="14.0" text-anchor="end">3903</text><text x="54" y="184.0" text-anchor="end">0</text><line x1="60.0" y1="10" x2="60.0" y2="180.0" stroke="#999" stroke-dasharray="4 3"/><text x="60.0" y="212" text-anchor="middle">jazzy-2026.10.0</text><polyline fill="none" stroke="#e69138" stroke-width="2" points="60.0,10.1 556.1,10.0 566.2,10.0 573.9,10.0 582.5,10.0 591.2,10.0 600.0,10.0"/><text x="608" y="14.0" fill="#e69138">Findings: 3903</text><polyline fill="none" stroke="#bf9000" stroke-width="2" points="60.0,51.1 556.1,50.3 566.2,50.3 573.9,50.3 582.5,50.3 591.2,50.3 600.0,50.3"/><text x="608" y="68.3" fill="#bf9000">Config errors: 2977</text></svg><p>2026-10-31 to 2027-01-01. Dashed lines mark release snapshots.</p>
+<h2>Runs</h2>
+<table>
+<tr><th>Date (UTC)</th><th>Ref</th><th>Commit</th><th>Status</th><th>Findings</th>
+<th>Since the previous run</th><th>Report</th><th>Source</th></tr>
+<tr><td>2027-01-01 18:45:33 UTC</td><td>main</td><td><a target="_blank" rel="noopener noreferrer" href="https://github.com/space-ros/space-ros/commit/cd1df55f030c794e92d873389d74bc206a7d58d0">cd1df55</a></td><td class="amber">amber</td><td>3903 in 48 packages</td><td>0 new, 0 gone</td><td><a href="53182740856/">report</a></td><td><a target="_blank" rel="noopener noreferrer" href="https://github.com/space-ros/space-ros/actions/runs/53182740856">run 53182740856</a></td></tr><tr><td>2026-12-31 18:29:52 UTC</td><td>main</td><td><a target="_blank" rel="noopener noreferrer" href="https://github.com/space-ros/space-ros/commit/cd1df55f030c794e92d873389d74bc206a7d58d0">cd1df55</a></td><td class="amber">amber</td><td>3903 in 48 packages</td><td>0 new, 0 gone</td><td><a href="53017281095/">report</a></td><td><a target="_blank" rel="noopener noreferrer" href="https://github.com/space-ros/space-ros/actions/runs/53017281095">run 53017281095</a></td></tr><tr><td>2026-12-30 18:19:00 UTC</td><td>main</td><td><a target="_blank" rel="noopener noreferrer" href="https://github.com/space-ros/space-ros/commit/cd1df55f030c794e92d873389d74bc206a7d58d0">cd1df55</a></td><td class="amber">amber</td><td>3903 in 48 packages</td><td>0 new, 0 gone</td><td><a href="52811535425/">report</a></td><td><a target="_blank" rel="noopener noreferrer" href="https://github.com/space-ros/space-ros/actions/runs/52811535425">run 52811535425</a></td></tr><tr><td>2026-12-29 18:37:30 UTC</td><td>main</td><td><a target="_blank" rel="noopener noreferrer" href="https://github.com/space-ros/space-ros/commit/cd1df55f030c794e92d873389d74bc206a7d58d0">cd1df55</a></td><td class="amber">amber</td><td>3903 in 48 packages</td><td>0 new, 0 gone</td><td><a href="52587556783/">report</a></td><td><a target="_blank" rel="noopener noreferrer" href="https://github.com/space-ros/space-ros/actions/runs/52587556783">run 52587556783</a></td></tr><tr><td>2026-12-28 21:23:45 UTC</td><td>main</td><td><a target="_blank" rel="noopener noreferrer" href="https://github.com/space-ros/space-ros/commit/cd1df55f030c794e92d873389d74bc206a7d58d0">cd1df55</a></td><td class="amber">amber</td><td>3903 in 48 packages</td><td>0 new, 0 gone</td><td><a href="52388565920/">report</a></td><td><a target="_blank" rel="noopener noreferrer" href="https://github.com/space-ros/space-ros/actions/runs/52388565920">run 52388565920</a></td></tr><tr><td>2026-12-27 17:17:19 UTC</td><td>main</td><td><a target="_blank" rel="noopener noreferrer" href="https://github.com/space-ros/space-ros/commit/cd1df55f030c794e92d873389d74bc206a7d58d0">cd1df55</a></td><td class="amber">amber</td><td>3903 in 48 packages</td><td></td><td><a href="52143753430/">report</a></td><td><a target="_blank" rel="noopener noreferrer" href="https://github.com/space-ros/space-ros/actions/runs/52143753430">run 52143753430</a></td></tr><tr><td>2026-10-31 13:43:07 UTC</td><td>release <a target="_blank" rel="noopener noreferrer" href="https://github.com/space-ros/space-ros/releases/tag/jazzy-2026.10.0">jazzy-2026.10.0</a></td><td><a target="_blank" rel="noopener noreferrer" href="https://github.com/space-ros/space-ros/commit/73db1cd98c6962cb1a35efb03a346cf68dbb56e4">73db1cd</a></td><td class="amber">amber</td><td>3900 in 48 packages</td><td></td><td><a href="41206827624/">report</a></td><td><a target="_blank" rel="noopener noreferrer" href="https://github.com/space-ros/space-ros/actions/runs/41206827624">run 41206827624</a></td></tr>
+</table>
+<script>
+const themeButton = document.getElementById('theme');
+function currentTheme() {
+  return document.documentElement.dataset.theme
+    || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+}
+function labelTheme() {
+  themeButton.textContent = currentTheme() === 'dark' ? 'Light theme' : 'Dark theme';
+}
+themeButton.addEventListener('click', () => {
+  const theme = currentTheme() === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.setItem('theme', theme); } catch (error) {}
+  labelTheme();
+});
+labelTheme();
+</script>
+</body>
+</html>
